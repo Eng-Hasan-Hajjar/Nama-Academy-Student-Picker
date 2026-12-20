@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "students": [
+    {
+      "name": "Mohamad Iyad",
+      "present": true
+    },
+    {
+      "name": "ahmet",
+      "present": true
+    },
+    {
+      "name": "Aya",
+      "present": true
+    },
+    {
+      "name": "Burhan",
+      "present": true
+    },
+    {
+      "name": "fatima abed",
+      "present": true
+    },
+    {
+      "name": "Hüseyin Hacmaho",
+      "present": true
+    },
+    {
+      "name": "mohamad murhaf",
+      "present": true
+    },
+    {
+      "name": "Muhammed",
+      "present": true
+    },
+    {
+      "name": "Muhammed Faris Hamvi",
+      "present": true
+    },
+    {
+      "name": "nawel boukroucha",
+      "present": true
+    },
+    {
+      "name": "Safa Yahya",
+      "present": true
+    },
+    {
+      "name": "Samer",
+      "present": true
+    },
+    {
+      "name": "somya",
+      "present": true
+    },
+    {
+      "name": "Zoom kullanıcısı",
+      "present": true
+    }
+  ]
+}

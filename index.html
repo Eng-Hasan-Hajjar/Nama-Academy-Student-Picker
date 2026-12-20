@@ -188,6 +188,17 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
     }
+    /* أدوات إدارة الطلاب وملف JSON */
+    .student { display: flex; align-items: stretch; gap: 4px; }
+    .student label { flex: 1; min-width: 0; }
+    .delete-student { border: 1px solid var(--line); color: #a53636; background: #fff; border-radius: 8px; width: 29px; flex: 0 0 29px; font-size: 20px; line-height: 1; padding: 0; }
+    .delete-student:hover { background: #fff0ef; border-color: #e9b0ad; }
+    .data-controls { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .data-controls button { color: #176c75; border: 1px solid #d5e5e9; background: #f1f8f9; border-radius: 8px; padding: 7px 9px; font-size: 11px; font-weight: bold; flex: 1 1 auto; white-space: nowrap; }
+    .data-controls button:hover:not(:disabled) { background: #dff2f1; }
+    .storage-note { margin-top: 10px; padding: 8px 10px; font-size: 11px; line-height: 1.7; border-radius: 8px; color: #346758; background: #edf7f2; }
+    .storage-note.warning { color: #8a4f16; background: #fff4df; }
+    .student .avatar { width: 27px; height: 27px; flex-basis: 27px; }
   </style>
 </head>
 <body>
@@ -237,17 +248,17 @@
               <p class="result-hint" id="result-hint">اضغط الزر لبدء الاختيار</p>
             </div>
             <div class="buttons">
-              <button class="primary" type="button" id="draw-button">اختيار طالب عشوائياً ←</button>
+              <button class="primary" type="button" id="draw-button" disabled>اختيار طالب عشوائياً ←</button>
               <button class="secondary" type="button" id="reset-button">↻ جولة جديدة</button>
             </div>
-            <div class="progress-head"><span>تقدم الجولة</span><span id="progress-text">0 / 14</span></div>
-            <div class="progress" id="progress" role="progressbar" aria-label="تقدم الجولة" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0"><div class="progress-bar" id="progress-bar"></div></div>
+            <div class="progress-head"><span>تقدم الجولة</span><span id="progress-text">0 / 0</span></div>
+            <div class="progress" id="progress" role="progressbar" aria-label="تقدم الجولة" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div class="progress-bar" id="progress-bar"></div></div>
           </section>
 
           <section class="stats" aria-label="إحصائيات المشاركة">
-            <div class="stat"><strong id="attending">14</strong><span>طلاب حاضرون</span></div>
+            <div class="stat"><strong id="attending">0</strong><span>طلاب حاضرون</span></div>
             <div class="stat selected"><strong id="picked">0</strong><span>تم اختيارهم</span></div>
-            <div class="stat"><strong id="remaining">14</strong><span>المتبقون</span></div>
+            <div class="stat"><strong id="remaining">0</strong><span>المتبقون</span></div>
           </section>
 
           <section class="panel history-panel" aria-labelledby="history-title">
@@ -264,9 +275,9 @@
           <div class="panel-head">
             <div>
               <h2 id="students-title">قائمة المشاركين</h2>
-              <p>أسماء Zoom — حدد الطلاب الحاضرين في الجلسة.</p>
+              <p>إدارة الأسماء والحضور • الحفظ التلقائي في هذا المتصفح.</p>
             </div>
-            <span class="count" id="roster-count">15 مشاركاً</span>
+            <span class="count" id="roster-count">1 مشارك</span>
           </div>
           <div class="instructor">
             <span class="avatar" aria-hidden="true">HH</span>
@@ -279,9 +290,16 @@
           <ul class="roster" id="roster" aria-label="أسماء الطلاب"></ul>
           <form class="add-form" id="add-form">
             <input id="new-student" type="text" placeholder="إضافة اسم طالب جديد…" aria-label="اسم الطالب الجديد" maxlength="80" dir="auto" required>
-            <button type="submit">+ إضافة</button>
+            <button type="submit" id="add-button" disabled>+ إضافة</button>
           </form>
           <p class="form-message" id="form-message" role="status"></p>
+          <div class="data-controls" aria-label="إدارة ملف JSON">
+            <button type="button" id="export-button" disabled>↓ تصدير JSON</button>
+            <button type="button" id="import-button" disabled>↑ استيراد JSON</button>
+            <button type="button" id="reload-button" disabled>↻ القائمة الأصلية</button>
+            <input type="file" id="import-file" accept=".json,application/json" hidden>
+          </div>
+          <p class="storage-note" id="storage-note" role="status">جارٍ تحميل قائمة الطلاب…</p>
           <div class="legend" aria-label="حالات القائمة">
             <span><i aria-hidden="true"></i> حاضر ومتاح</span>
             <span><i class="picked" aria-hidden="true"></i> تم اختياره</span>
@@ -308,36 +326,106 @@
   <noscript><p style="text-align:center;color:#a5453f">يرجى تفعيل JavaScript لاستخدام أداة الاختيار العشوائي.</p></noscript>
 
   <script>
-    // أسماء الطلاب كما تظهر في قائمة Zoom. المدرب موجود في الواجهة، لكنه مستثنى من السحب.
-    const initialNames = [
-      "Mohamad Iyad",
-      "ahmet",
-      "Aya",
-      "Burhan",
-      "fatima abed",
-      "Hüseyin Hacmaho",
-      "mohamad murhaf",
-      "Muhammed",
-      "Muhammed Faris Hamvi",
-      "nawel boukroucha",
-      "Safa Yahya",
-      "Samer",
-      "somya",
-      "Zoom kullanıcısı"
-    ];
+    // students.json هو المصدر الأولي. التعديلات تحفظ محلياً في المتصفح.
+    // لا يمكن للواجهة الثابتة تعديل الملف الموجود على GitHub Pages مباشرة.
+    const JSON_FILE = "./students.json";
+    const STORAGE_KEY = "nama-student-picker:v2:" + location.pathname.replace(/index\.html$/i, "").replace(/\/$/, "") + "/";
+    const MAX_STUDENTS = 500;
+    const el = id => document.getElementById(id);
 
+    let students = [];
     let nextId = 1;
     let round = 1;
-    let students = initialNames.map(name => ({id: nextId++, name, present: true}));
-    let picked = new Set();
+    let picked = new Set(); // مفتاح الاسم يمنع التكرار حتى بعد حذف الاسم وإضافته مجدداً.
     let history = [];
-    const el = id => document.getElementById(id);
+    let busy = false;
+
+    const cleanName = value => value.trim().replace(/\s+/g, " ");
+    const nameKey = value => cleanName(value).normalize("NFC").toLowerCase();
 
     function initials(name) {
       const parts = name.trim().split(/\s+/);
       return parts.length === 1
         ? Array.from(parts[0]).slice(0, 2).join("").toUpperCase()
         : (Array.from(parts[0])[0] + Array.from(parts[1])[0]).toUpperCase();
+    }
+
+    // نقبل التنسيق الرسمي {version, students} وأيضاً مصفوفة أسماء مبسطة.
+    // يتم التحقق من كامل الملف قبل تغيير قائمة الطلاب الحالية.
+    function validateRoster(data) {
+      const list = Array.isArray(data) ? data : data && data.students;
+      if (!Array.isArray(list) || list.length > MAX_STUDENTS) {
+        throw new Error("ملف JSON غير صالح أو يحتوي على أكثر من " + MAX_STUDENTS + " طالب.");
+      }
+      if (!Array.isArray(data) && data.version !== undefined && data.version !== 1) {
+        throw new Error("إصدار ملف JSON غير مدعوم.");
+      }
+      const names = new Set();
+      return list.map(item => {
+        const value = typeof item === "string" ? item : item && item.name;
+        if (typeof value !== "string") throw new Error("يجب أن يحتوي كل طالب على اسم نصي.");
+        const name = cleanName(value);
+        const key = nameKey(name);
+        if (!name || name.length > 80) throw new Error("اسم فارغ أو أطول من 80 حرفاً.");
+        if (key === "hasan hajjar" || names.has(key)) throw new Error("اسم مكرر أو اسم المدرب: " + name);
+        if (typeof item !== "string" && item.present !== undefined && typeof item.present !== "boolean") {
+          throw new Error("قيمة present يجب أن تكون true أو false.");
+        }
+        names.add(key);
+        return {name, present: typeof item === "string" ? true : item.present !== false};
+      });
+    }
+
+    function getRosterData() {
+      return {version: 1, students: students.map(({name, present}) => ({name, present}))};
+    }
+
+    function showStorageNote(message, warning = false) {
+      el("storage-note").textContent = message;
+      el("storage-note").classList.toggle("warning", warning);
+    }
+
+    function saveRoster(message = "تم حفظ قائمة الطلاب والحضور في هذا المتصفح.") {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(getRosterData()));
+        showStorageNote(message + (location.protocol === "file:" ? " الحفظ عبر file:// قد يختلف بين المتصفحات." : ""));
+        return true;
+      } catch (error) {
+        showStorageNote("تعذّر الحفظ المحلي. صدّر JSON لحماية تعديلاتك.", true);
+        return false;
+      }
+    }
+
+    async function fetchRoster() {
+      const response = await fetch(JSON_FILE, {cache: "no-store"});
+      if (!response.ok) throw new Error("تعذّر قراءة students.json");
+      return validateRoster(await response.json());
+    }
+
+    function setBusy(value) {
+      busy = value;
+      ["add-button", "new-student", "export-button", "import-button", "reload-button", "reset-button"].forEach(id => {
+        el(id).disabled = busy;
+      });
+      el("roster").querySelectorAll("input, button").forEach(control => {control.disabled = busy;});
+      update();
+    }
+
+    function resetDraw() {
+      round = 1;
+      picked.clear();
+      history = [];
+      el("history").replaceChildren();
+      el("result").classList.remove("chosen", "animate");
+      el("winner").textContent = "جاهزون للمشاركة؟";
+      el("result-mark").textContent = "?";
+    }
+
+    // الاستيراد أو إعادة قراءة الملف الأصلي يبدأ جولة جديدة.
+    function applyRoster(list) {
+      students = list.map(item => ({id: nextId++, name: item.name, present: item.present}));
+      resetDraw();
+      buildRoster();
     }
 
     function buildRoster() {
@@ -361,26 +449,43 @@
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
         checkbox.checked = student.present;
+        checkbox.disabled = busy;
         checkbox.setAttribute("aria-label", "حضور الطالب " + student.name);
         checkbox.addEventListener("change", () => {
+          if (busy) return;
           student.present = checkbox.checked;
+          saveRoster();
           update();
         });
-
         label.append(avatar, name, checkbox);
-        li.append(label);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-student";
+        deleteButton.textContent = "×";
+        deleteButton.title = "حذف الطالب";
+        deleteButton.disabled = busy;
+        deleteButton.setAttribute("aria-label", "حذف " + student.name);
+        deleteButton.addEventListener("click", () => {
+          if (busy || !confirm("هل تريد حذف الطالب: " + student.name + "؟")) return;
+          students = students.filter(s => s.id !== student.id);
+          saveRoster();
+          buildRoster();
+        });
+
+        li.append(label, deleteButton);
         el("roster").append(li);
       });
       update();
     }
 
     function eligibleStudents() {
-      return students.filter(student => student.present && !picked.has(student.id));
+      return students.filter(student => student.present && !picked.has(nameKey(student.name)));
     }
 
     function update() {
       const attending = students.filter(student => student.present);
-      const selected = attending.filter(student => picked.has(student.id)).length;
+      const selected = attending.filter(student => picked.has(nameKey(student.name))).length;
       const remaining = eligibleStudents().length;
       el("attending").textContent = attending.length;
       el("picked").textContent = selected;
@@ -391,21 +496,24 @@
       el("progress-bar").style.width = (attending.length ? 100 * selected / attending.length : 0) + "%";
       el("progress").setAttribute("aria-valuemax", Math.max(1, attending.length));
       el("progress").setAttribute("aria-valuenow", selected);
-      el("draw-button").disabled = remaining === 0;
-      el("draw-button").textContent = !attending.length ? "لا يوجد طلاب حاضرون" : remaining === 0 ? "اكتملت الجولة ✓" : "اختيار طالب عشوائياً ←";
+      el("draw-button").disabled = busy || remaining === 0;
+      el("draw-button").textContent = busy ? "جارٍ تحميل القائمة…" : !attending.length ? "لا يوجد طلاب حاضرون" : remaining === 0 ? "اكتملت الجولة ✓" : "اختيار طالب عشوائياً ←";
 
       students.forEach(student => {
         const row = el("roster").querySelector('[data-id="' + student.id + '"]');
         if (!row) return;
-        row.classList.toggle("done", picked.has(student.id));
+        const chosen = picked.has(nameKey(student.name));
+        row.classList.toggle("done", chosen);
         row.classList.toggle("absent", !student.present);
-        row.title = !student.present ? "غير حاضر" : picked.has(student.id) ? "تم اختياره في هذه الجولة" : "متاح للاختيار";
+        row.title = !student.present ? "غير حاضر" : chosen ? "تم اختياره في هذه الجولة" : "متاح للاختيار";
       });
 
       el("history-count").textContent = history.length + " اختيار";
       el("history-empty").hidden = history.length > 0;
-      if (!attending.length) {
-        el("result-hint").textContent = "حدد طالباً حاضراً من القائمة لإتاحة الاختيار.";
+      if (busy) {
+        el("result-hint").textContent = "انتظر قليلاً حتى تكتمل قراءة القائمة.";
+      } else if (!attending.length) {
+        el("result-hint").textContent = "أضف طالباً أو حدد أحد الطلاب الحاضرين.";
       } else if (remaining === 0) {
         el("result-hint").textContent = "تم اختيار جميع الطلاب الحاضرين. ابدأ جولة جديدة.";
       } else if (history.length) {
@@ -415,12 +523,12 @@
       }
     }
 
-    // اختيار متساوي الاحتمال من الطلاب الحاضرين الذين لم يُختاروا سابقاً في الجولة.
     function drawStudent() {
+      if (busy) return;
       const available = eligibleStudents();
       if (!available.length) return;
       const student = available[Math.floor(Math.random() * available.length)];
-      picked.add(student.id);
+      picked.add(nameKey(student.name));
       history.push(student);
       el("winner").textContent = student.name;
       el("result-mark").textContent = initials(student.name);
@@ -441,14 +549,39 @@
     }
 
     function startNewRound() {
-      round++;
-      picked.clear();
-      history = [];
-      el("history").replaceChildren();
-      el("result").classList.remove("chosen", "animate");
-      el("winner").textContent = "جاهزون للمشاركة؟";
-      el("result-mark").textContent = "?";
+      if (busy) return;
+      const previousRound = round;
+      resetDraw();
+      round = previousRound + 1;
       update();
+    }
+
+    // تحميل ملف JSON من الخادم في الزيارة الأولى؛ وبعدها نستخدم آخر حفظ محلي.
+    async function initialize() {
+      setBusy(true);
+      try {
+        let cached = null;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw !== null) cached = validateRoster(JSON.parse(raw));
+        } catch (error) {
+          // إذا كان الحفظ غير متاح أو غير صالح، نجرب ملف JSON الأصلي.
+        }
+        if (cached !== null) {
+          applyRoster(cached);
+          showStorageNote("تم استرجاع قائمة الطلاب المحفوظة في هذا المتصفح.");
+        } else {
+          try {
+            applyRoster(await fetchRoster());
+            saveRoster("تم تحميل students.json وحفظ القائمة محلياً.");
+          } catch (error) {
+            applyRoster([]);
+            showStorageNote("تعذّر تحميل students.json. افتح المشروع عبر Live Server أو استورد الملف يدوياً.", true);
+          }
+        }
+      } finally {
+        setBusy(false);
+      }
     }
 
     el("draw-button").addEventListener("click", drawStudent);
@@ -456,25 +589,82 @@
 
     el("add-form").addEventListener("submit", event => {
       event.preventDefault();
+      if (busy) return;
       const input = el("new-student");
-      const name = input.value.trim().replace(/\s+/g, " ");
-      const normalized = name.toLocaleLowerCase();
-      if (!name) {
-        el("form-message").textContent = "يرجى كتابة اسم الطالب.";
+      const name = cleanName(input.value);
+      const normalized = nameKey(name);
+      if (!name || name.length > 80) {
+        el("form-message").textContent = "يرجى كتابة اسم صحيح لا يتجاوز 80 حرفاً.";
         return;
       }
-      if (normalized === "hasan hajjar" || students.some(s => s.name.toLocaleLowerCase() === normalized)) {
+      if (normalized === "hasan hajjar" || students.some(s => nameKey(s.name) === normalized)) {
         el("form-message").textContent = "هذا الاسم موجود بالفعل في القائمة.";
+        return;
+      }
+      if (students.length >= MAX_STUDENTS) {
+        el("form-message").textContent = "بلغت القائمة الحد الأقصى من الطلاب.";
         return;
       }
       students.push({id: nextId++, name, present: true});
       input.value = "";
       el("form-message").textContent = "";
+      saveRoster();
       buildRoster();
       input.focus();
     });
 
-    buildRoster();
+    // تنزيل نسخة قابلة للاستبدال في المستودع أو للاستيراد من جهاز آخر.
+    el("export-button").addEventListener("click", () => {
+      if (busy) return;
+      const blob = new Blob([JSON.stringify(getRosterData(), null, 2) + "\n"], {type: "application/json"});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "students.json";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    el("import-button").addEventListener("click", () => {
+      if (!busy) el("import-file").click();
+    });
+
+    el("import-file").addEventListener("change", async event => {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file || busy) return;
+      setBusy(true);
+      try {
+        if (file.size > 512 * 1024) throw new Error("حجم الملف أكبر من الحد المسموح (512 KB).");
+        const list = validateRoster(JSON.parse(await file.text()));
+        if (!confirm("استبدال القائمة الحالية بـ " + list.length + " طالباً وبدء جولة جديدة؟")) return;
+        applyRoster(list);
+        saveRoster("تم استيراد JSON وحفظ القائمة محلياً.");
+      } catch (error) {
+        showStorageNote("فشل الاستيراد: " + error.message, true);
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    // يسمح بتطبيق أي تعديل جديد في students.json بدلاً من آخر حفظ محلي.
+    el("reload-button").addEventListener("click", async () => {
+      if (busy || !confirm("استبدال القائمة المحفوظة بالقائمة الأصلية من students.json وبدء جولة جديدة؟")) return;
+      setBusy(true);
+      try {
+        const list = await fetchRoster();
+        applyRoster(list);
+        saveRoster("تم تحميل القائمة الأصلية وحفظها محلياً.");
+      } catch (error) {
+        showStorageNote("تعذّر قراءة students.json؛ لم تتغير القائمة الحالية. استخدم الاستيراد اليدوي أو Live Server.", true);
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    initialize();
   </script>
 </body>
 </html>
